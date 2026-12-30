@@ -57,7 +57,14 @@ def prepare(size, progress=print):
                             "--retry", "2", "--output", str(archive), url], check=True,
                            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
             unpack(code, archive, Path(tmp) / code)
-            shutil.copytree(Path(tmp) / code, ROOT / code, dirs_exist_ok=True)
+            # Publica o modelo só depois de extrair e validar o pacote inteiro.
+            if (ROOT / code).exists():
+                for item in ARGOS_FILES:
+                    target = ROOT / code / item
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    (Path(tmp) / code / item).replace(target)
+            else:
+                (Path(tmp) / code).rename(ROOT / code)
 
 
 if __name__ == "__main__":

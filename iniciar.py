@@ -15,13 +15,13 @@ preparar.ROOT = DATA / "modelos"
 
 
 def ready():
+    files = {lang: preparar.ARGOS_FILES for lang in preparar.ARGOS}
+    files["base"] = preparar.WHISPER_FILES
     return all((preparar.ROOT / folder / name).is_file()
-               for folder, files in [("base", preparar.WHISPER_FILES),
-                                     *((lang, preparar.ARGOS_FILES) for lang in preparar.ARGOS)]
-               for name in files)
+               for folder, names in files.items() for name in names)
 
 
-def download(root):
+def download(root, test):
     window = tk.Toplevel(root)
     window.title("Legendas do Culto")
     window.resizable(False, False)
@@ -37,6 +37,7 @@ def download(root):
     ttk.Label(frame, textvariable=status).pack(anchor="w", pady=(10, 0))
     events = queue.SimpleQueue()
     finished = False
+    failure = None
 
     def run():
         try:
@@ -50,7 +51,7 @@ def download(root):
         threading.Thread(target=run, daemon=True).start()
 
     def poll():
-        nonlocal finished
+        nonlocal finished, failure
         while not events.empty():
             event = events.get()
             if event is None:
@@ -58,6 +59,10 @@ def download(root):
                 window.destroy()
                 return
             if isinstance(event, Exception):
+                if test:
+                    failure = event
+                    window.destroy()
+                    return
                 if not messagebox.askretrycancel("Falha no download",
                         f"Confira a conexão e tente novamente.\n\n{str(event)[:400]}", parent=window):
                     window.destroy()
@@ -70,6 +75,8 @@ def download(root):
     start()
     poll()
     root.wait_window(window)
+    if failure:
+        raise failure
     return finished
 
 
@@ -78,12 +85,9 @@ def main():
     test = "--teste" in sys.argv
     root = tk.Tk()
     root.withdraw()
-    if not ready():
-        if test:
-            preparar.prepare("base")
-        elif not download(root):
-            root.destroy()
-            return
+    if not ready() and not download(root, test):
+        root.destroy()
+        return
     os.environ["HF_HUB_OFFLINE"] = "1"
     import painel
     if test:
@@ -104,19 +108,17 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        if "--teste" in sys.argv:
-            with open(Path(sys.executable).with_name("teste.log"), "w", encoding="utf-8") as log:
-                sys.stdout = sys.stderr = log
-                try:
-                    main()
-                except Exception:
-                    traceback.print_exc()
-                    sys.exit(1)
-                finally:
-                    sys.stdout = sys.stderr = None
-        else:
+    testing = "--teste" in sys.argv
+    output = Path(sys.executable).with_name("teste.log") if testing else os.devnull
+    with open(output, "w", encoding="utf-8") as log:
+        sys.stdout = sys.stderr = log
+        try:
             main()
-    except Exception as exc:
-        messagebox.showerror("Legendas do Culto", f"Não foi possível iniciar o painel.\n\n{exc}")
-        sys.exit(1)
+        except Exception as exc:
+            if testing:
+                traceback.print_exc()
+            else:
+                messagebox.showerror("Legendas do Culto", f"Não foi possível iniciar o painel.\n\n{exc}")
+            sys.exit(1)
+        finally:
+            sys.stdout = sys.stderr = None

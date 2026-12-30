@@ -2,7 +2,13 @@
 
 Protótipo para Windows 10 ou 11 x64. Recomendo começar com Whisper Base e Argos no notebook Ryzen de 8 GB. A captura, a transcrição e a tradução funcionam na CPU. O aplicativo não salva o áudio nem o texto do microfone. O painel oferece inglês ou espanhol, um idioma de cada vez.
 
-## Antes do culto
+## Instalação com o executável
+
+Use o instalador da [versão 0.1.0](https://github.com/astraygunpla/legendas-culto/releases/tag/v0.1.0) no Windows 10 (1809 ou posterior) ou 11 x64. Reserve 2 GB livres. O aplicativo é instalado para o usuário atual e inclui o Python. Abra **Legendas do Culto** no menu Iniciar. A primeira abertura requer internet para obter os modelos do Hugging Face e do Argos. Mantenha o aplicativo aberto até aparecer o painel.
+
+Na instalação pelo executável, comece no passo 4 abaixo abrindo o aplicativo pelo menu Iniciar. Os arquivos dos modelos ficam em `%LOCALAPPDATA%\Legendas do Culto\modelos`. A desinstalação mantém essa pasta para uma reinstalação. Os scripts de comparação e a instalação do Whisper Small são opções para quem usa o código-fonte.
+
+## Instalação pelo código-fonte e ensaio
 
 1. Extraia a pasta do ZIP em Documentos. Evite executar de dentro do ZIP.
 2. Instale o [Python 3.12 de 64 bits](https://www.python.org/downloads/release/python-31210/) com o launcher py e Tcl/Tk. O [CTranslate2](https://opennmt.net/CTranslate2/installation.html) também precisa do [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe). Instale-o se faltar no Windows.
