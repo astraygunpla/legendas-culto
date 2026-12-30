@@ -19,40 +19,45 @@ WHISPER = {
 }
 
 
+WHISPER_FILES = ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin")
+ARGOS_FILES = ("README.md", "metadata.json", "sentencepiece.model", "model/config.json",
+               "model/shared_vocabulary.json", "model/model.bin")
+
+
 def unpack(code, archive, dest):
     name, expected = ARGOS[code]
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
             raise ValueError(f"Pacote {name} incorreto ou incompleto.")
     with ZipFile(archive) as package:
-        for item in ("README.md", "metadata.json", "sentencepiece.model", "model/config.json",
-                     "model/shared_vocabulary.json", "model/model.bin"):
+        for item in ARGOS_FILES:
             out = dest / item
             out.parent.mkdir(parents=True, exist_ok=True)
             with package.open(f"translate-{name}/{item}") as src, out.open("wb") as dst:
                 shutil.copyfileobj(src, dst)
 
 
-def prepare(size):
+def prepare(size, progress=print):
     os.environ["HF_HUB_DISABLE_XET"] = "1"
     from huggingface_hub import hf_hub_download
     ROOT.mkdir(exist_ok=True)
-    print(f"Preparando Whisper {size}…", flush=True)
-    for file in ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin"):
+    progress(f"Preparando Whisper {size}…")
+    for file in WHISPER_FILES:
         hf_hub_download(f"Systran/faster-whisper-{size}", filename=file,
                         revision=WHISPER[size], local_dir=ROOT / size)
     for code, (name, _) in ARGOS.items():
-        if (ROOT / code / "model/model.bin").exists():
+        if all((ROOT / code / item).is_file() for item in ARGOS_FILES):
             continue
-        print(f"Preparando Argos {name}…", flush=True)
+        progress(f"Preparando Argos {name}…")
         with TemporaryDirectory(dir=ROOT) as tmp:
             archive = Path(tmp) / "modelo.zip"
             curl = str(Path(os.environ["SystemRoot"]) / "System32/curl.exe") if os.name == "nt" else "curl"
             url = f"https://argos-net.com/v1/translate-{name}.argosmodel"
             subprocess.run([curl, "--disable", "--fail", "--location", "--proto", "=https",
-                            "--retry", "2", "--output", str(archive), url], check=True)
+                            "--retry", "2", "--output", str(archive), url], check=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
             unpack(code, archive, Path(tmp) / code)
-            (Path(tmp) / code).rename(ROOT / code)
+            shutil.copytree(Path(tmp) / code, ROOT / code, dirs_exist_ok=True)
 
 
 if __name__ == "__main__":
