@@ -1,0 +1,13 @@
+.venv/
+modelos/
+__pycache__/
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.aiff
+*.mp4
+*.ogg
+.env
+.env.*
+.DS_Store
